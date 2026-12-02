@@ -1,0 +1,891 @@
+{
+  "name": "Website Lead Enricher (Apify) -> CRM CSV / Google Sheets",
+  "nodes": [
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000010",
+      "name": "Config (Set)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000002",
+              "name": "demo",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000003",
+              "name": "apifyActorId",
+              "value": "siyourkid~website-lead-enricher",
+              "type": "string"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000004",
+              "name": "inputMode",
+              "value": "urls",
+              "type": "string"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000005",
+              "name": "urls",
+              "value": "acme-robotics.example\nnorth-quay.example\nridge-labs.example",
+              "type": "string"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000006",
+              "name": "datasetId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000007",
+              "name": "maxDomains",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000008",
+              "name": "maxChargeUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000009",
+              "name": "outputTarget",
+              "value": "csv",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000011",
+      "name": "Parse authorized input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const c = $input.first().json;\nif (!['urls','datasetId'].includes(c.inputMode)) throw new Error('Set inputMode to urls or datasetId.');\nif (!['csv','sheets'].includes(c.outputTarget)) throw new Error('Set outputTarget to csv or sheets.');\nif (!Number.isInteger(c.maxDomains) || c.maxDomains < 1 || c.maxDomains > 100) throw new Error('Choose maxDomains from 1 to 100.');\nconst body = { maxDomains:c.maxDomains, concurrency:1, maxRunDurationSecs:180 };\nif (c.inputMode === 'urls') {\n  const lines = String(c.urls).trim().split(/[\\n,]+/).map(s => s.trim()).filter(Boolean);\n  if (lines[0]?.toLowerCase() === 'domain') lines.shift();\n  const hosts = lines.map(line => {\n    const host = line.replace(/^https?:\\/\\//i,'').split('/')[0].toLowerCase().replace(/\\.$/,'');\n    if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host) || /\\.(localhost|internal|local)$/.test(host)) throw new Error('Supply public DNS hostnames or HTTP(S) websites.');\n    if (!c.demo && /\\.(example|invalid|test)$/.test(host)) throw new Error('Replace synthetic domains before a live run.');\n    return host;\n  });\n  body.urls = [...new Set(hosts)];\n  if (!body.urls.length || body.urls.length > c.maxDomains) throw new Error('Provide 1 through maxDomains unique domains.');\n} else {\n  if (!/^[A-Za-z0-9_-]{1,64}$/.test(c.datasetId)) throw new Error('Supply the upstream Apify dataset ID.');\n  body.datasetId = c.datasetId;\n}\nif (!c.demo && !/^[A-Za-z0-9_-]+(?:~[A-Za-z0-9_-]+)?$/.test(c.apifyActorId)) throw new Error('Set apifyActorId to the authorized P001 ID or owner~actor.');\nif (!c.demo && (!Number.isFinite(c.maxChargeUsd) || c.maxChargeUsd <= 0)) throw new Error('Set a positive maxChargeUsd for this live run.');\nreturn [{json:{demo:c.demo, apifyActorId:c.apifyActorId, maxChargeUsd:c.maxChargeUsd, body}}];"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000013",
+      "name": "Offline demo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000012",
+              "leftValue": "={{ String($json.demo) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000014",
+      "name": "Synthetic records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const rows = [\n  {\n    \"domain\": \"acme-robotics.example\",\n    \"inputUrl\": \"https://acme-robotics.example\",\n    \"finalUrl\": \"https://acme-robotics.example/\",\n    \"status\": \"enriched\",\n    \"httpStatus\": 200,\n    \"companyName\": \"Acme Robotics\",\n    \"metaDescription\": null,\n    \"bestEmail\": \"hello@acme-robotics.example\",\n    \"bestEmailType\": \"role\",\n    \"bestEmailRoutingStatus\": \"unchecked\",\n    \"bestEmailMxValid\": null,\n    \"emails\": [\n      {\n        \"email\": \"hello@acme-robotics.example\",\n        \"type\": \"role\",\n        \"sourcePage\": \"https://acme-robotics.example/\",\n        \"mxValid\": null,\n        \"mxHosts\": [],\n        \"isDisposable\": null,\n        \"score\": 50,\n        \"routingStatus\": \"unchecked\",\n        \"disposable\": null\n      }\n    ],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://acme-robotics.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"north-quay.example\",\n    \"inputUrl\": \"https://north-quay.example\",\n    \"finalUrl\": \"https://north-quay.example/\",\n    \"status\": \"no_contact_found\",\n    \"httpStatus\": 200,\n    \"companyName\": \"North Quay\",\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://north-quay.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"ridge-labs.example\",\n    \"inputUrl\": \"https://ridge-labs.example\",\n    \"finalUrl\": null,\n    \"status\": \"unreachable\",\n    \"httpStatus\": null,\n    \"companyName\": null,\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [],\n    \"errorMessage\": \"Synthetic connection timeout\",\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  }\n];\nreturn rows.map(json => ({json}));"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000015",
+      "name": "Start budgeted P001 run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/acts/{{ $json.apifyActorId }}/runs",
+        "authentication": "none",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 70000
+        },
+        "method": "POST",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ String($json.maxChargeUsd) }}"
+            },
+            {
+              "name": "timeout",
+              "value": "240"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000016",
+      "name": "Read run status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}?waitForFinish=45",
+        "authentication": "none",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 70000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000018",
+      "name": "Still running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000017",
+              "leftValue": "={{ String(['READY','RUNNING','TIMING-OUT','ABORTING'].includes($json.data.status)) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000020",
+      "name": "Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        170
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000019",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000021",
+      "name": "Read OUTPUT_SUMMARY",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.data.defaultKeyValueStoreId }}/records/OUTPUT_SUMMARY",
+        "authentication": "none",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 70000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000022",
+      "name": "Check completion counts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const s = $json;\nif (!Number.isInteger(s.totalInputDomains) || !Number.isInteger(s.processedDomains)) throw new Error('Missing P001 completion counts. Inspect run before retrying.');\nconst input = $('Parse authorized input').first().json.body;\nconst shortInput = input.urls && input.urls.length !== s.totalInputDomains;\nconst partial = Boolean(!s.totalInputDomains || shortInput || s.processedDomains !== s.totalInputDomains || s.partial || s.stopReason);\nreturn [{json:{...s,partial,datasetId:$('Succeeded?').first(0).json.data.defaultDatasetId}}];"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000024",
+      "name": "Budget or partial stop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000023",
+              "leftValue": "={{ String($json.partial) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000025",
+      "name": "Budget or partial notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{notice:'Partial or empty output. Review budget, actor log and OUTPUT_SUMMARY in Apify before another run.',reason:$json.stopReason ?? \"partial_or_empty\",processedDomains:$json.processedDomains,totalInputDomains:$json.totalInputDomains}}];"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000026",
+      "name": "Read completed rows",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.datasetId }}/items?clean=true&limit=100",
+        "authentication": "none",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 70000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000027",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        500
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000028",
+      "name": "Error notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        420
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{notice:'Run needs review. Inspect Apify Console for the run, partial output, budget and credentials before retrying.',status:$json.data?.status ?? 'request_or_execution_error'}}];"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000029",
+      "name": "Stop for review",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        420
+      ],
+      "parameters": {
+        "errorMessage": "={{ $json.notice }}"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000031",
+      "name": "Enriched?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2660,
+        -255
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000030",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "enriched",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000033",
+      "name": "No contact found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000032",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "no_contact_found",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000034",
+      "name": "Enriched records",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        -375
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000035",
+      "name": "No contact records",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        -240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000036",
+      "name": "Failed records",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        -100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000037",
+      "name": "Flatten CRM columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2660,
+        40
+      ],
+      "parameters": {
+        "jsCode": "const fields = [\"domain\",\"inputUrl\",\"finalUrl\",\"status\",\"httpStatus\",\"companyName\",\"metaDescription\",\"bestEmail\",\"bestEmailType\",\"bestEmailRoutingStatus\",\"bestEmailMxValid\",\"emails\",\"phones\",\"linkedinUrl\",\"socials\",\"cmsPlatform\",\"adPixels\",\"crmAndTools\",\"allTechnologies\",\"isHiring\",\"careersUrl\",\"pagesCrawled\",\"errorMessage\",\"partialReason\",\"enrichedAt\"];\nreturn $input.all().map(({json: record}) => {\n  if (!record.domain || !record.status) throw new Error('Unexpected P001 dataset shape.');\n  const row = {};\n  for (const key of fields) {\n    const value = record[key];\n    const cell = typeof value === 'object' && value !== null ? JSON.stringify(value) : value ?? '';\n    row[key] = typeof cell === 'string' && /^\\s*[=+@-]|^[\\t\\r\\n]/.test(cell) ? \"'\" + cell : cell;\n  }\n  return {json:row};\n});"
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000039",
+      "name": "CSV requested?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84bd9fe7-614a-4362-b252-000000000038",
+              "leftValue": "={{ $('Config (Set)').first().json.outputTarget }}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000040",
+      "name": "Download CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3100,
+        45
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "p001-leads.csv",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "84bd9fe7-614a-4362-b252-000000000041",
+      "name": "Google Sheets rows",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        190
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ba667b4c-ec52-40ad-a2d6-843116f2c157",
+      "name": "Workflow error notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        595
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{notice: \"Open the failed execution and review the last executed node.\",executionId:$json.execution?.id ?? null,lastNode:$json.execution?.lastNodeExecuted ?? null}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config (Set)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (Set)": {
+      "main": [
+        [
+          {
+            "node": "Parse authorized input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse authorized input": {
+      "main": [
+        [
+          {
+            "node": "Offline demo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offline demo?": {
+      "main": [
+        [
+          {
+            "node": "Synthetic records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Start budgeted P001 run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start budgeted P001 run": {
+      "main": [
+        [
+          {
+            "node": "Read run status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read run status": {
+      "main": [
+        [
+          {
+            "node": "Still running?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still running?": {
+      "main": [
+        [
+          {
+            "node": "Read run status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Read OUTPUT_SUMMARY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read OUTPUT_SUMMARY": {
+      "main": [
+        [
+          {
+            "node": "Check completion counts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check completion counts": {
+      "main": [
+        [
+          {
+            "node": "Budget or partial stop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budget or partial stop?": {
+      "main": [
+        [
+          {
+            "node": "Budget or partial notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read completed rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read completed rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read completed rows": {
+      "main": [
+        [
+          {
+            "node": "Enriched?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flatten CRM columns",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow error notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error notification": {
+      "main": [
+        [
+          {
+            "node": "Stop for review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic records": {
+      "main": [
+        [
+          {
+            "node": "Enriched?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flatten CRM columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enriched?": {
+      "main": [
+        [
+          {
+            "node": "Enriched records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No contact found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No contact found?": {
+      "main": [
+        [
+          {
+            "node": "No contact records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten CRM columns": {
+      "main": [
+        [
+          {
+            "node": "CSV requested?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV requested?": {
+      "main": [
+        [
+          {
+            "node": "Download CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 600
+  },
+  "pinData": {},
+  "versionId": "84bd9fe7-614a-4362-b252-000000000042"
+}

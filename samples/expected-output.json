@@ -1,0 +1,123 @@
+[
+  {
+    "domain": "acme-robotics.example",
+    "inputUrl": "https://acme-robotics.example",
+    "finalUrl": "https://acme-robotics.example/",
+    "status": "enriched",
+    "httpStatus": 200,
+    "companyName": "Acme Robotics",
+    "metaDescription": null,
+    "bestEmail": "hello@acme-robotics.example",
+    "bestEmailType": "role",
+    "bestEmailRoutingStatus": "unchecked",
+    "bestEmailMxValid": null,
+    "emails": [
+      {
+        "email": "hello@acme-robotics.example",
+        "type": "role",
+        "sourcePage": "https://acme-robotics.example/",
+        "mxValid": null,
+        "mxHosts": [],
+        "isDisposable": null,
+        "score": 50,
+        "routingStatus": "unchecked",
+        "disposable": null
+      }
+    ],
+    "phones": [],
+    "linkedinUrl": null,
+    "socials": {
+      "linkedin": [],
+      "twitter": [],
+      "instagram": [],
+      "facebook": [],
+      "youtube": [],
+      "tiktok": [],
+      "github": []
+    },
+    "cmsPlatform": [],
+    "adPixels": [],
+    "crmAndTools": [],
+    "allTechnologies": [],
+    "isHiring": false,
+    "careersUrl": null,
+    "pagesCrawled": [
+      "https://acme-robotics.example/"
+    ],
+    "errorMessage": null,
+    "partialReason": null,
+    "enrichedAt": "2026-01-15T09:00:00.000Z"
+  },
+  {
+    "domain": "north-quay.example",
+    "inputUrl": "https://north-quay.example",
+    "finalUrl": "https://north-quay.example/",
+    "status": "no_contact_found",
+    "httpStatus": 200,
+    "companyName": "North Quay",
+    "metaDescription": null,
+    "bestEmail": null,
+    "bestEmailType": null,
+    "bestEmailRoutingStatus": null,
+    "bestEmailMxValid": null,
+    "emails": [],
+    "phones": [],
+    "linkedinUrl": null,
+    "socials": {
+      "linkedin": [],
+      "twitter": [],
+      "instagram": [],
+      "facebook": [],
+      "youtube": [],
+      "tiktok": [],
+      "github": []
+    },
+    "cmsPlatform": [],
+    "adPixels": [],
+    "crmAndTools": [],
+    "allTechnologies": [],
+    "isHiring": false,
+    "careersUrl": null,
+    "pagesCrawled": [
+      "https://north-quay.example/"
+    ],
+    "errorMessage": null,
+    "partialReason": null,
+    "enrichedAt": "2026-01-15T09:00:00.000Z"
+  },
+  {
+    "domain": "ridge-labs.example",
+    "inputUrl": "https://ridge-labs.example",
+    "finalUrl": null,
+    "status": "unreachable",
+    "httpStatus": null,
+    "companyName": null,
+    "metaDescription": null,
+    "bestEmail": null,
+    "bestEmailType": null,
+    "bestEmailRoutingStatus": null,
+    "bestEmailMxValid": null,
+    "emails": [],
+    "phones": [],
+    "linkedinUrl": null,
+    "socials": {
+      "linkedin": [],
+      "twitter": [],
+      "instagram": [],
+      "facebook": [],
+      "youtube": [],
+      "tiktok": [],
+      "github": []
+    },
+    "cmsPlatform": [],
+    "adPixels": [],
+    "crmAndTools": [],
+    "allTechnologies": [],
+    "isHiring": false,
+    "careersUrl": null,
+    "pagesCrawled": [],
+    "errorMessage": "Synthetic connection timeout",
+    "partialReason": null,
+    "enrichedAt": "2026-01-15T09:00:00.000Z"
+  }
+]
