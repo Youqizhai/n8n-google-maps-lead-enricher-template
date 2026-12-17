@@ -7,23 +7,11 @@
     "httpStatus": 200,
     "companyName": "Acme Robotics",
     "metaDescription": null,
-    "bestEmail": "hello@acme-robotics.example",
-    "bestEmailType": "role",
-    "bestEmailRoutingStatus": "unchecked",
+    "bestEmail": null,
+    "bestEmailType": null,
+    "bestEmailRoutingStatus": null,
     "bestEmailMxValid": null,
-    "emails": [
-      {
-        "email": "hello@acme-robotics.example",
-        "type": "role",
-        "sourcePage": "https://acme-robotics.example/",
-        "mxValid": null,
-        "mxHosts": [],
-        "isDisposable": null,
-        "score": 50,
-        "routingStatus": "unchecked",
-        "disposable": null
-      }
-    ],
+    "emails": [],
     "phones": [],
     "linkedinUrl": null,
     "socials": {
@@ -35,10 +23,14 @@
       "tiktok": [],
       "github": []
     },
-    "cmsPlatform": [],
+    "cmsPlatform": [
+      "WordPress"
+    ],
     "adPixels": [],
     "crmAndTools": [],
-    "allTechnologies": [],
+    "allTechnologies": [
+      "WordPress"
+    ],
     "isHiring": false,
     "careersUrl": null,
     "pagesCrawled": [

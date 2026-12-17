@@ -4,7 +4,7 @@
 
 | Example | Status | Review action |
 | --- | --- | --- |
-| acme-robotics.example | enriched | Review the public contact. Mail routing is unchecked. |
+| acme-robotics.example | enriched | WordPress detected. A technology tag alone counts as enrichment on a live run. |
 | north-quay.example | no_contact_found | Leave contact fields empty. |
 | ridge-labs.example | unreachable | Investigate the timeout before retrying. |
 
