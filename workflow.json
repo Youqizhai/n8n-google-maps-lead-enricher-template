@@ -361,7 +361,7 @@
       "typeVersion": 1,
       "position": [
         1540,
-        500
+        570
       ],
       "parameters": {}
     },
@@ -372,7 +372,7 @@
       "typeVersion": 2,
       "position": [
         1760,
-        420
+        500
       ],
       "parameters": {
         "jsCode": "return [{json:{notice:'Run needs review. Inspect Apify Console for the run, partial output, budget and credentials before retrying.',status:$json.data?.status ?? 'request_or_execution_error'}}];"
@@ -385,7 +385,7 @@
       "typeVersion": 1,
       "position": [
         1980,
-        420
+        500
       ],
       "parameters": {
         "errorMessage": "={{ $json.notice }}"
@@ -464,7 +464,7 @@
       "typeVersion": 1,
       "position": [
         3100,
-        -375
+        -450
       ],
       "parameters": {}
     },
@@ -475,7 +475,7 @@
       "typeVersion": 1,
       "position": [
         3100,
-        -240
+        -290
       ],
       "parameters": {}
     },
@@ -486,7 +486,7 @@
       "typeVersion": 1,
       "position": [
         3100,
-        -100
+        -132
       ],
       "parameters": {}
     },
@@ -497,7 +497,7 @@
       "typeVersion": 2,
       "position": [
         2660,
-        40
+        160
       ],
       "parameters": {
         "jsCode": "const fields = [\"domain\",\"inputUrl\",\"finalUrl\",\"status\",\"httpStatus\",\"companyName\",\"metaDescription\",\"bestEmail\",\"bestEmailType\",\"bestEmailRoutingStatus\",\"bestEmailMxValid\",\"emails\",\"phones\",\"linkedinUrl\",\"socials\",\"cmsPlatform\",\"adPixels\",\"crmAndTools\",\"allTechnologies\",\"isHiring\",\"careersUrl\",\"pagesCrawled\",\"errorMessage\",\"partialReason\",\"enrichedAt\"];\nreturn $input.all().map(({json: record}) => {\n  if (!record.domain || !record.status) throw new Error('Unexpected P001 dataset shape.');\n  const row = {};\n  for (const key of fields) {\n    const value = record[key];\n    const cell = typeof value === 'object' && value !== null ? JSON.stringify(value) : value ?? '';\n    row[key] = typeof cell === 'string' && /^\\s*[=+@-]|^[\\t\\r\\n]/.test(cell) ? \"'\" + cell : cell;\n  }\n  return {json:row};\n});"
@@ -510,7 +510,7 @@
       "typeVersion": 2.2,
       "position": [
         2880,
-        40
+        160
       ],
       "parameters": {
         "conditions": {
@@ -543,7 +543,7 @@
       "typeVersion": 1.1,
       "position": [
         3100,
-        45
+        160
       ],
       "parameters": {
         "operation": "csv",
@@ -560,7 +560,7 @@
       "typeVersion": 1,
       "position": [
         3100,
-        190
+        340
       ],
       "parameters": {}
     },
@@ -571,10 +571,138 @@
       "typeVersion": 2,
       "position": [
         1760,
-        595
+        675
       ],
       "parameters": {
         "jsCode": "return [{json:{notice: \"Open the failed execution and review the last executed node.\",executionId:$json.execution?.id ?? null,lastNode:$json.execution?.lastNodeExecuted ?? null}}];"
+      }
+    },
+    {
+      "id": "9f4a75f2-8622-491c-83dc-33dd3247da9a",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -610,
+        -640
+      ],
+      "parameters": {
+        "content": "### How it works\nRun this workflow manually to turn authorized company websites into a CSV for CRM review. The offline demo returns three fictional records. It separates a site with public information, a site with no contact found, and a failed request. A mail route does not prove that an inbox accepts mail.\n\n### Setup\n1. Leave **demo** on. Execute the workflow and open **Download CSV**. No token is needed.\n2. For live use, check the paid Apify Actor's current pricing. I maintain this Actor. A technology tag alone can count as enrichment. A start fee also applies.\n3. In all four HTTP Request nodes, change Authentication from None to **Generic Credential Type → Header Auth**. Select your own n8n credential with name Authorization and value Bearer followed by a space and your Apify token. Never paste it into a node.\n4. In **Config (Set)** replace the examples with authorized domains or select datasetId and enter an authorized dataset ID. Set maxDomains from 1 to 100, set a positive maxChargeUsd and switch demo off last.\n\n### Customization\nChoose sheets for rows you can connect to your own Google Sheets node. Check partial results in Apify before retrying to avoid duplicate charges.",
+        "width": 540,
+        "height": 780,
+        "color": 1
+      }
+    },
+    {
+      "id": "372c166c-cf0e-4607-9254-646f2dabdf9a",
+      "name": "Choose input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -50,
+        -215
+      ],
+      "parameters": {
+        "content": "## Choose an input and check the budget\nLeave demo on to test without calling Apify.",
+        "width": 880,
+        "height": 430,
+        "color": 7
+      }
+    },
+    {
+      "id": "2bbcb635-ca3f-46f8-a105-4de37cc19da5",
+      "name": "Sample data",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -450
+      ],
+      "parameters": {
+        "content": "## Preview synthetic rows\nNo live requests or credentials.",
+        "width": 440,
+        "height": 450,
+        "color": 7
+      }
+    },
+    {
+      "id": "0a743e2c-b491-474c-9bce-b91a62847cde",
+      "name": "Start and monitor",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        15
+      ],
+      "parameters": {
+        "content": "## Start once and poll the same run",
+        "width": 860,
+        "height": 365,
+        "color": 7
+      }
+    },
+    {
+      "id": "0bdd9a2d-d7af-455d-9d1c-28ed4fec4096",
+      "name": "Review completion",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1710,
+        -185
+      ],
+      "parameters": {
+        "content": "## Check completion before exporting\nReview partial results in Apify before a new run.",
+        "width": 895,
+        "height": 570,
+        "color": 7
+      }
+    },
+    {
+      "id": "c35e7e2e-b2d3-458f-856f-23ee34438d0e",
+      "name": "Failures",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1470,
+        395
+      ],
+      "parameters": {
+        "content": "## Stop on a failed run",
+        "width": 815,
+        "height": 485,
+        "color": 7
+      }
+    },
+    {
+      "id": "47c15470-fad7-4c76-bbe6-62bf832f14b2",
+      "name": "Inspect outcomes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        -665
+      ],
+      "parameters": {
+        "content": "## Inspect results by status\nReview failed sites separately from missing contacts.",
+        "width": 750,
+        "height": 690,
+        "color": 7
+      }
+    },
+    {
+      "id": "9f1437f7-33d3-4596-8f0c-d65f377f4df6",
+      "name": "Export records",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        35
+      ],
+      "parameters": {
+        "content": "## Export all rows or prepare a Sheets handoff",
+        "width": 750,
+        "height": 525,
+        "color": 7
       }
     }
   ],
