@@ -12,6 +12,23 @@ I maintain the [paid Apify Actor](https://apify.com/siyourkid/website-lead-enric
 
 ---
 
+## Reconcile enrichment results with CRM records
+
+Run the default example to compare **four CRM accounts with three results**. The workflow keeps the 25-column export intact. It also creates separate files for changes and exceptions. Empty branches produce no file.
+
+| Open this node | Example result |
+| --- | --- |
+| [Download proposed fills](samples/proposed-fills.csv) | One suggestion to fill the missing CMS for CRM-A with WordPress |
+| [Download review log](samples/review-log.csv) | CRM-B has no public contact, CRM-C timed out, CRM-D has no result |
+
+**Use an existing export without another API call.** Leave demo enabled and paste a JSON array of up to 100 saved Actor records into savedResults. Try [the example JSON](samples/expected-output.json). Paste your own JSON array into crmRows. Use unique string IDs, with one domain per object. For example, use this record.
+
+    [{"id":"CRM-A","domain":"www.acme-robotics.example","companyName":"Acme Robotics","cms":""}]
+
+The comparison ignores case, paths and a leading www. Duplicate domains on either side go to review. Only blank companyName and cms fields can receive suggestions. Existing values are preserved. A partial live batch cannot produce proposed fills. An empty dataset may produce no files. Check OUTPUT_SUMMARY before retrying. In live mode, crmRows is optional and stays out of the API request. Only supply the records relevant to the batch. Keep saved records and CRM data out of shared workflows and execution logs.
+
+This workflow never writes to a CRM or repeats a paid request automatically. Review each suggestion before applying it. Clear savedResults before using live mode.
+
 ## What This Workflow Does
 
 1. **Zero-Cost Offline Demo Built In**: Run immediately with `demo = true` using synthetic domains (no API token required) to inspect the 25-column CSV or rows for a Sheets integration.
@@ -60,7 +77,7 @@ Run the included self-check (Node >= 20, zero dependencies):
 node validate-workflow.mjs
 ```
 
-It verifies 27 executable nodes, 8 notes, 33 connections, zero hardcoded secrets, budget guard enforcement, CSV formula escaping, and full 25-column schema compatibility.
+It verifies 31 executable nodes, 9 notes, 38 connections, zero hardcoded secrets, budget guard enforcement, CSV formula escaping, and full 25-column schema compatibility.
 
 ---
 
@@ -68,7 +85,8 @@ It verifies 27 executable nodes, 8 notes, 33 connections, zero hardcoded secrets
 
 1. 下载本仓库的 `workflow.json`，在 n8n 中选择 **Import from File** 导入。
 2. 保持 `demo = true`，直接点击运行，可在 **Download CSV** 节点免费预览 3 行合成数据的 25 列标准 CRM 表格。
-3. 正式使用时：打开已上架的 Apify 工具页 [Website Contact & Tech Stack Enricher](https://apify.com/siyourkid/website-lead-enricher)，在 n8n 中新建 `Header Auth` 凭据（`Authorization: Bearer <你的 Apify Token>`），将认证从 None 改为 Generic Credential Type → Header Auth，再绑定到 4 个 HTTP 节点，填好 `urls` 或 `datasetId` 以及美元预算上限 `maxChargeUsd`，把 `demo` 改为 `false` 即可一键运行。
+3. 离线对账时保持 demo 开启。将已有结果 JSON 数组填入 savedResults，原记录数组填入 crmRows。查看 Download proposed fills 和 Download review log。只建议补空字段，不自动写入。
+4. 正式使用时先清空 savedResults，再打开已上架的 Apify 工具页 [Website Contact & Tech Stack Enricher](https://apify.com/siyourkid/website-lead-enricher)，在 n8n 中新建 `Header Auth` 凭据（`Authorization: Bearer <你的 Apify Token>`），将认证从 None 改为 Generic Credential Type → Header Auth，再绑定到 4 个 HTTP 节点，填好 `urls` 或 `datasetId` 以及美元预算上限 `maxChargeUsd`，把 `demo` 改为 `false` 即可一键运行。
 
 ---
 

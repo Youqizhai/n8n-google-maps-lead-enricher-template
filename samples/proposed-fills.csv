@@ -1,0 +1,2 @@
+﻿domain,crmId,action,reason,field,proposedValue,sourceStatus,crmMatches,resultMatches
+acme-robotics.example,CRM-A,FILL,empty_field,cms,WordPress,enriched,1,1

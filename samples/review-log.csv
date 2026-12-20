@@ -1,0 +1,4 @@
+﻿domain,crmId,action,reason,field,proposedValue,sourceStatus,crmMatches,resultMatches
+north-quay.example,CRM-B,KEEP,no_public_contact,,,no_contact_found,1,1
+ridge-labs.example,CRM-C,REVIEW,check_timeout_before_retry,,,unreachable,1,1
+unmatched.example,CRM-D,REVIEW,missing_result,,,,1,0

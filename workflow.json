@@ -71,6 +71,18 @@
               "name": "outputTarget",
               "value": "csv",
               "type": "string"
+            },
+            {
+              "id": "1ee92b1a-974b-490c-9c9b-76e29f3cf0f7",
+              "name": "crmRows",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "bc9f1965-a8d4-449b-bb12-4952739f0140",
+              "name": "savedResults",
+              "value": "",
+              "type": "string"
             }
           ]
         },
@@ -87,7 +99,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const c = $input.first().json;\nif (!['urls','datasetId'].includes(c.inputMode)) throw new Error('Set inputMode to urls or datasetId.');\nif (!['csv','sheets'].includes(c.outputTarget)) throw new Error('Set outputTarget to csv or sheets.');\nif (!Number.isInteger(c.maxDomains) || c.maxDomains < 1 || c.maxDomains > 100) throw new Error('Choose maxDomains from 1 to 100.');\nconst body = { maxDomains:c.maxDomains, concurrency:1, maxRunDurationSecs:180 };\nif (c.inputMode === 'urls') {\n  const lines = String(c.urls).trim().split(/[\\n,]+/).map(s => s.trim()).filter(Boolean);\n  if (lines[0]?.toLowerCase() === 'domain') lines.shift();\n  const hosts = lines.map(line => {\n    const host = line.replace(/^https?:\\/\\//i,'').split('/')[0].toLowerCase().replace(/\\.$/,'');\n    if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host) || /\\.(localhost|internal|local)$/.test(host)) throw new Error('Supply public DNS hostnames or HTTP(S) websites.');\n    if (!c.demo && /\\.(example|invalid|test)$/.test(host)) throw new Error('Replace synthetic domains before a live run.');\n    return host;\n  });\n  body.urls = [...new Set(hosts)];\n  if (!body.urls.length || body.urls.length > c.maxDomains) throw new Error('Provide 1 through maxDomains unique domains.');\n} else {\n  if (!/^[A-Za-z0-9_-]{1,64}$/.test(c.datasetId)) throw new Error('Supply the upstream Apify dataset ID.');\n  body.datasetId = c.datasetId;\n}\nif (!c.demo && !/^[A-Za-z0-9_-]+(?:~[A-Za-z0-9_-]+)?$/.test(c.apifyActorId)) throw new Error('Set apifyActorId to the authorized P001 ID or owner~actor.');\nif (!c.demo && (!Number.isFinite(c.maxChargeUsd) || c.maxChargeUsd <= 0)) throw new Error('Set a positive maxChargeUsd for this live run.');\nreturn [{json:{demo:c.demo, apifyActorId:c.apifyActorId, maxChargeUsd:c.maxChargeUsd, body}}];"
+        "jsCode": "const c = $input.first().json;\nconst readList=(s,key)=>{\n if(typeof s!=='string') throw new Error(key+' must be JSON text.');\n if(!s.trim()) return [];\n let rows;try{rows=JSON.parse(s)}catch{throw new Error('Invalid JSON in '+key)}\n if(!Array.isArray(rows)||!rows.length||rows.length>100||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r))) throw new Error(key+' must contain 1–100 objects.');\n return rows;\n};\nconst crm=readList(c.crmRows??'','crmRows');\nconst saved=readList(c.savedResults??'','savedResults');\nif(typeof c.demo!=='boolean')throw new Error('Choose a boolean demo setting.');\nif(saved.length&&!c.demo) throw new Error('Clear savedResults before enabling a paid run.');\nconst ids=new Set();\nfor(const row of crm){\n if(typeof row.id!=='string'||!row.id.trim()||ids.has(row.id.trim())||typeof row.domain!=='string'||!row.domain.trim()) throw new Error('CRM rows need unique string IDs and domains.');\n ids.add(row.id.trim());\n}\nif(saved.length){\n if(!['csv','sheets'].includes(c.outputTarget))throw new Error('Select csv or sheets.');\n if(saved.some(r=>typeof r.domain!=='string'||!r.domain.trim()||!['enriched','no_contact_found','blocked','unreachable','failed'].includes(r.status))) throw new Error('Expected saved Actor records with domain and status.');\n return [{json:{demo:true,saved,crm}}];\n}\n\nif (!['urls','datasetId'].includes(c.inputMode)) throw new Error('Set inputMode to urls or datasetId.');\nif (!['csv','sheets'].includes(c.outputTarget)) throw new Error('Set outputTarget to csv or sheets.');\nif (!Number.isInteger(c.maxDomains) || c.maxDomains < 1 || c.maxDomains > 100) throw new Error('Choose maxDomains from 1 to 100.');\nconst body = { maxDomains:c.maxDomains, concurrency:1, maxRunDurationSecs:180 };\nif (c.inputMode === 'urls') {\n  const lines = String(c.urls).trim().split(/[\\n,]+/).map(s => s.trim()).filter(Boolean);\n  if (lines[0]?.toLowerCase() === 'domain') lines.shift();\n  const hosts = lines.map(line => {\n    const host = line.replace(/^https?:\\/\\//i,'').split('/')[0].toLowerCase().replace(/\\.$/,'');\n    if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host) || /\\.(localhost|internal|local)$/.test(host)) throw new Error('Supply public DNS hostnames or HTTP(S) websites.');\n    if (!c.demo && /\\.(example|invalid|test)$/.test(host)) throw new Error('Replace synthetic domains before a live run.');\n    return host.replace(/^www\\./, '');\n  });\n  body.urls = [...new Set(hosts)];\n  if (!body.urls.length || body.urls.length > c.maxDomains) throw new Error('Provide 1 through maxDomains unique domains.');\n} else {\n  if (!/^[A-Za-z0-9_-]{1,64}$/.test(c.datasetId)) throw new Error('Supply the upstream Apify dataset ID.');\n  body.datasetId = c.datasetId;\n}\nif (!c.demo && !/^[A-Za-z0-9_-]+(?:~[A-Za-z0-9_-]+)?$/.test(c.apifyActorId)) throw new Error('Set apifyActorId to the authorized P001 ID or owner~actor.');\nif (!c.demo && (!Number.isFinite(c.maxChargeUsd) || c.maxChargeUsd <= 0)) throw new Error('Set a positive maxChargeUsd for this live run.');\nreturn [{json:{crm,demo:c.demo, apifyActorId:c.apifyActorId, maxChargeUsd:c.maxChargeUsd, body}}];"
       }
     },
     {
@@ -133,7 +145,7 @@
         -200
       ],
       "parameters": {
-        "jsCode": "const rows = [\n  {\n    \"domain\": \"acme-robotics.example\",\n    \"inputUrl\": \"https://acme-robotics.example\",\n    \"finalUrl\": \"https://acme-robotics.example/\",\n    \"status\": \"enriched\",\n    \"httpStatus\": 200,\n    \"companyName\": \"Acme Robotics\",\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [\n      \"WordPress\"\n    ],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [\n      \"WordPress\"\n    ],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://acme-robotics.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"north-quay.example\",\n    \"inputUrl\": \"https://north-quay.example\",\n    \"finalUrl\": \"https://north-quay.example/\",\n    \"status\": \"no_contact_found\",\n    \"httpStatus\": 200,\n    \"companyName\": \"North Quay\",\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://north-quay.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"ridge-labs.example\",\n    \"inputUrl\": \"https://ridge-labs.example\",\n    \"finalUrl\": null,\n    \"status\": \"unreachable\",\n    \"httpStatus\": null,\n    \"companyName\": null,\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [],\n    \"errorMessage\": \"Synthetic connection timeout\",\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  }\n];\nreturn rows.map(json => ({json}));"
+        "jsCode": "const saved=$input.first().json.saved;\nif(saved?.length)return saved.map(json=>({json}));\nconst rows = [\n  {\n    \"domain\": \"acme-robotics.example\",\n    \"inputUrl\": \"https://acme-robotics.example\",\n    \"finalUrl\": \"https://acme-robotics.example/\",\n    \"status\": \"enriched\",\n    \"httpStatus\": 200,\n    \"companyName\": \"Acme Robotics\",\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [\n      \"WordPress\"\n    ],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [\n      \"WordPress\"\n    ],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://acme-robotics.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"north-quay.example\",\n    \"inputUrl\": \"https://north-quay.example\",\n    \"finalUrl\": \"https://north-quay.example/\",\n    \"status\": \"no_contact_found\",\n    \"httpStatus\": 200,\n    \"companyName\": \"North Quay\",\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [\n      \"https://north-quay.example/\"\n    ],\n    \"errorMessage\": null,\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  },\n  {\n    \"domain\": \"ridge-labs.example\",\n    \"inputUrl\": \"https://ridge-labs.example\",\n    \"finalUrl\": null,\n    \"status\": \"unreachable\",\n    \"httpStatus\": null,\n    \"companyName\": null,\n    \"metaDescription\": null,\n    \"bestEmail\": null,\n    \"bestEmailType\": null,\n    \"bestEmailRoutingStatus\": null,\n    \"bestEmailMxValid\": null,\n    \"emails\": [],\n    \"phones\": [],\n    \"linkedinUrl\": null,\n    \"socials\": {\n      \"linkedin\": [],\n      \"twitter\": [],\n      \"instagram\": [],\n      \"facebook\": [],\n      \"youtube\": [],\n      \"tiktok\": [],\n      \"github\": []\n    },\n    \"cmsPlatform\": [],\n    \"adPixels\": [],\n    \"crmAndTools\": [],\n    \"allTechnologies\": [],\n    \"isHiring\": false,\n    \"careersUrl\": null,\n    \"pagesCrawled\": [],\n    \"errorMessage\": \"Synthetic connection timeout\",\n    \"partialReason\": null,\n    \"enrichedAt\": \"2026-01-15T09:00:00.000Z\"\n  }\n];\nreturn rows.map(json => ({json}));"
       }
     },
     {
@@ -583,14 +595,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -610,
-        -640
+        -660,
+        -750
       ],
       "parameters": {
-        "content": "### How it works\nRun this workflow manually to turn authorized company websites into a CSV for CRM review. The offline demo returns three fictional records. It separates a site with a technology tag only, a site with no contact found, and a failed request. A mail route does not prove that an inbox accepts mail.\n\n### Setup\n1. Leave **demo** on. Execute the workflow and open **Download CSV**. No token is needed.\n2. For live use, check the paid Apify Actor's current pricing. I maintain this Actor. A technology tag alone can count as enrichment. A start fee also applies.\n3. In all four HTTP Request nodes, change Authentication from None to **Generic Credential Type → Header Auth**. Select your own n8n credential with name Authorization and value Bearer followed by a space and your Apify token. Never paste it into a node.\n4. In **Config (Set)** replace the examples with authorized domains or select datasetId and enter an authorized dataset ID. Set maxDomains from 1 to 100, set a positive maxChargeUsd and switch demo off last.\n\n### Customization\nChoose sheets for rows you can connect to your own Google Sheets node. Check partial results in Apify before retrying to avoid duplicate charges.",
-        "width": 540,
-        "height": 780,
-        "color": 1
+        "color": 1,
+        "height": 970,
+        "width": 565,
+        "content": "### How it works\nRun manually to reconcile website results against CRM records by domain. Try it offline first. Three fictional domains and four CRM accounts produce one proposed CMS update and a review log covering a missing result, an empty site and a failed request. Open Download CSV for all source rows. No CRM write or automatic retry occurs.\n\n### Setup\n1. Keep demo on and execute. Open Download proposed fills and Download review log. Only nonempty branches produce a CSV.\n2. To process saved data offline, keep demo on. In Config (Set), paste a JSON array of up to 100 Actor records into savedResults. Set crmRows to JSON text such as [{\"id\":\"A\",\"domain\":\"example.org\",\"companyName\":\"Example\",\"cms\":\"\"}]. Use unique string IDs. Shared domains need manual review. Keep data private.\n3. For live enrichment, clear savedResults. I maintain the paid Apify Actor. Check start and enrichment charges. A technology tag alone counts. Change all four HTTP nodes from None to Generic Credential Type → Header Auth. Select your own Authorization credential with a Bearer token.\n4. Use authorized urls or datasetId. Set maxDomains from 1 to 100 and a positive maxChargeUsd. Disable demo last. CRM rows stay out of the Actor request.\n\n### Customization\nChoose sheets for a separate Sheets handoff. Only companyName and cms are proposed. Review partial runs before retrying. A mail route cannot verify a mailbox."
       }
     },
     {
@@ -619,7 +631,7 @@
         -450
       ],
       "parameters": {
-        "content": "## Preview synthetic rows\nThe first site has a technology tag but no email. This still counts as enrichment on a live run.",
+        "content": "## Use saved results or three demo sites\nWith demo enabled, savedResults runs offline. Clear it for the built-in example.",
         "width": 440,
         "height": 450,
         "color": 7
@@ -651,7 +663,7 @@
         -185
       ],
       "parameters": {
-        "content": "## Check completion before exporting\nReview partial results in Apify before a new run.",
+        "content": "## Inspect partial batches\nRaw rows may still export. Partial batches cannot produce proposed fills. Check the run before retrying.",
         "width": 895,
         "height": 570,
         "color": 7
@@ -703,6 +715,102 @@
         "width": 750,
         "height": 525,
         "color": 7
+      }
+    },
+    {
+      "id": "3ba0a3c4-7613-439d-8e14-11eca8f4529f",
+      "name": "Reconcile CRM by domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2690,
+        810
+      ],
+      "parameters": {
+        "jsCode": "const settings=$('Parse authorized input').first().json;\nconst records=$input.all().map(i=>i.json);\nconst known=settings.crm?.length?settings.crm:(settings.demo&&!settings.saved?[\n {id:'CRM-A',domain:'https://www.acme-robotics.example/about',companyName:'Acme Robotics'},\n {id:'CRM-B',domain:'north-quay.example'},\n {id:'CRM-C',domain:'ridge-labs.example'},\n {id:'CRM-D',domain:'unmatched.example'}\n]:[]);\nconst clean=v=>String(v??'').trim();\nfunction key(v){\n const host=clean(v).toLowerCase().replace(/^https?:\\/\\//,'').split(/[/?#]/)[0].replace(/\\.$/,'').replace(/^www\\./,'');\n if(host.length>253||!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]*$/.test(host))throw new Error('Use a DNS domain or HTTP(S) URL without credentials or port.');\n return host;\n}\nfunction group(list){\n const map=new Map();\n for (const r of list){const k=key(r.domain);if(!map.has(k)) map.set(k,[]);map.get(k).push(r)}\n return map;\n}\nconst old=group(known),fresh=group(records),out=[];\nconst safe=v=>/^[=+@-]/.test(clean(v))?\"'\"+clean(v):clean(v);\nconst partial=!settings.demo&&$('Check completion counts').first().json.partial;\nfor(const domain of new Set([...old.keys(),...fresh.keys()])){\n const a=old.get(domain)||[],b=fresh.get(domain)||[],r=b[0];\n function emit(action,reason,field='',value=''){\n   out.push({json:{domain,crmId:a.length===1?safe(a[0].id):'',action,reason,field,proposedValue:safe(value),sourceStatus:safe(r?.status),crmMatches:a.length,resultMatches:b.length}});\n }\n if(a.length>1||b.length>1){emit('REVIEW','ambiguous_domain');continue}\n if(!r){emit('REVIEW','missing_result');continue}\n if(partial||r.partialReason){emit('REVIEW','incomplete_run_or_page');continue}\n if(r.status==='unreachable'){emit('REVIEW','check_timeout_before_retry');continue}\n if(r.status==='blocked'){emit('REVIEW','blocked_do_not_retry');continue}\n if(r.status==='no_contact_found'){emit('KEEP','no_public_contact');continue}\n if(r.status!=='enriched'){emit('REVIEW','unexpected_status');continue}\n if(!a.length){emit('REVIEW','no_crm_match');continue}\n const fields={companyName:r.companyName,cms:Array.isArray(r.cmsPlatform)?r.cmsPlatform.join(', '):r.cmsPlatform};\n let changes=0;\n for(const [field,value] of Object.entries(fields)){\n   if(!clean(value)||clean(value).toLowerCase()===clean(a[0][field]).toLowerCase())continue;\n   if(clean(a[0][field])) emit('REVIEW','conflicting_value',field);\n   else emit('FILL','empty_field',field,value);\n   changes++;\n }\n if(!changes)emit('KEEP','no_new_fields');\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "345a68a8-9f37-473f-9707-c29ba50135ee",
+      "name": "Empty field only?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2920,
+        810
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3ad8baf6-5a18-4106-abf7-0813ee2fac7e",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "FILL",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "102aa120-2c87-49b7-9f93-0d707c3eb545",
+      "name": "Download proposed fills",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3190,
+        735
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "proposed-fills.csv",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "f6a67cfa-f725-4d7b-8734-266baa92ea59",
+      "name": "Download review log",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3190,
+        950
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "review-log.csv",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "id": "852f17e4-0f56-4d74-b8c4-7d79ad0c966f",
+      "name": "Review CRM changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        600
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 550,
+        "color": 7,
+        "content": "## Compare by domain before updating your CRM\nOnly empty fields enter the proposed fills CSV. Check duplicates, conflicts and failed requests in the review log. An empty branch produces no file."
       }
     }
   ],
@@ -894,6 +1002,11 @@
             "node": "Flatten CRM columns",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Reconcile CRM by domain",
+            "type": "main",
+            "index": 0
           }
         ],
         [
@@ -937,6 +1050,11 @@
           },
           {
             "node": "Flatten CRM columns",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reconcile CRM by domain",
             "type": "main",
             "index": 0
           }
@@ -1007,6 +1125,35 @@
           }
         ]
       ]
+    },
+    "Reconcile CRM by domain": {
+      "main": [
+        [
+          {
+            "node": "Empty field only?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empty field only?": {
+      "main": [
+        [
+          {
+            "node": "Download proposed fills",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download review log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -1015,5 +1162,5 @@
     "executionTimeout": 600
   },
   "pinData": {},
-  "versionId": "6290a83e-8996-45a0-8b99-412c6bfe7cdc"
+  "versionId": "f504afd3-d86d-4058-ad0b-6af096933611"
 }

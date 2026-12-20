@@ -21,7 +21,7 @@ while(queue.length){
   for(const port of workflow.connections[name]?.main ?? [])for(const edge of port)queue.push(edge.node);
 }
 const notes=workflow.nodes.filter(node=>node.type==='n8n-nodes-base.stickyNote');
-assert.equal(notes.length,8);
+assert.equal(notes.length,9);
 const overview=notes.filter(n=>n.parameters.color===1);
 assert.equal(overview.length,1);
 for(const note of notes){
@@ -62,7 +62,7 @@ const live={demo:false,urls:'owner.com',apifyActorId:'owner~p001'};
 assert.throws(()=>parse(live),/positive maxChargeUsd/);
 assert.equal(parse({...live,maxChargeUsd:0.1}).maxChargeUsd,0.1);
 assert.equal(parse({...live,inputMode:'datasetId',datasetId:'authorizedStore',maxChargeUsd:0.1}).body.datasetId,'authorizedStore');
-assert.deepEqual(execute('Synthetic records').map(i=>i.json),rows);
+assert.deepEqual(execute('Synthetic records',{$input:{first:()=>({json:parse({})})}}).map(i=>i.json),rows);
 const flat=execute('Flatten CRM columns',{$input:{all:()=>rows.map(json=>({json}))}}).map(i=>i.json);
 for(const row of flat){assert.deepEqual(Object.keys(row),Object.keys(rows[0]));assert(Array.isArray(JSON.parse(row.emails)));assert.equal(typeof row.isHiring,'boolean');}
 const guarded=execute('Flatten CRM columns',{$input:{all:()=>[{json:{...rows[0],companyName:'=1+1'}}]}})[0];
@@ -86,4 +86,27 @@ const check=s=>execute('Check completion counts',{$json:s,$:name=>({first:()=>({
 assert.equal(check({processedDomains:2,totalInputDomains:2,partial:false}).partial,false);
 assert.equal(check({processedDomains:1,totalInputDomains:2,partial:true,stopReason:'budget_exhausted'}).partial,true);
 assert.equal(check({processedDomains:2,totalInputDomains:2,partial:true,stopReason:'dataset_scan_limit'}).partial,true);
+const crm=[{id:'C1',domain:'https://www.ACME-ROBOTICS.example/hi',companyName:'Acme Robotics'}];
+const compare=(records, settings, partial=false)=>execute('Reconcile CRM by domain',{
+ $input:{all:()=>records.map(json=>({json}))},$:key=>({first:()=>({json:key==='Parse authorized input'?settings:{partial}})})
+}).map(i=>i.json);
+const offline=parse({savedResults:JSON.stringify(rows),crmRows:JSON.stringify(crm)});
+assert.deepEqual(offline.saved,rows);
+assert.throws(()=>parse({demo:false,savedResults:JSON.stringify(rows)}));
+assert.throws(()=>parse({crmRows:JSON.stringify([crm[0],crm[0]])}));
+assert.throws(()=>parse({savedResults:'not JSON'}));
+const paid=parse({...live,maxChargeUsd:0.1,crmRows:JSON.stringify(crm)});
+assert(!('crm' in paid.body)&&!('saved' in paid.body)&&!JSON.stringify(paid.body).includes('C1'));
+const fill=compare([rows[0]],offline);
+assert.equal(fill.length,1);assert.equal(fill[0].proposedValue,'WordPress');assert.equal(fill[0].crmId,'C1');
+assert.equal(compare([rows[0]],paid,true)[0].action,'REVIEW');
+assert.equal(compare([rows[0],rows[0]],offline)[0].reason,'ambiguous_domain');
+assert.equal(compare([rows[0]],{...offline,crm:[...crm,{...crm[0],id:'C2'}]})[0].reason,'ambiguous_domain');
+assert.equal(compare([],offline)[0].reason,'missing_result');
+assert.equal(compare([{...rows[0],status:'blocked'}],offline)[0].reason,'blocked_do_not_retry');
+assert.equal(compare([{...rows[0],companyName:'Different'}],offline)[0].reason,'conflicting_value');
+assert.equal(compare([{...rows[0],companyName:'=1+1'}],{...offline,crm:[{...crm[0],companyName:''}]})[0].proposedValue,"'=1+1");
+assert.equal(compare([rows[0]],{...offline,crm:[{...crm[0],cms:'wordpress'}]})[0].action,'KEEP');
+assert.equal(compare([rows[0]],{...offline,crm:[]})[0].reason,'no_crm_match');
+assert.deepEqual(compare(rows,parse({})).map(i=>i.action),['FILL','KEEP','REVIEW','REVIEW']);
 console.log('PASS · '+seen.size+' executable nodes · '+notes.length+' notes · '+edges+' resolved connections · credential audit · positive live budget guard · URL and dataset inputs · partial run branches · '+flat.length+' fixture rows · '+Object.keys(flat[0]).length+' CRM columns');
